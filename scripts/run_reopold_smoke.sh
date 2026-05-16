@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PROJECT_ROOT="${PROJECT_ROOT:-/code/opd_stability/training_dynamics}"
+export EXPERIMENT_ROOT="${PROJECT_ROOT}/experiments/smoke"
+export RUN_TAG="${RUN_TAG:-smoke_reopold_$(date +%Y%m%d_%H%M%S)}"
+export MAX_STEPS="${MAX_STEPS:-3}"
+export REOPOLD_SWITCH_STEP="${REOPOLD_SWITCH_STEP:-2}"
+export REOPOLD_LAMBDA="${REOPOLD_LAMBDA:-0.3}"
+export REOPOLD_ENTROPY_TOP_FRACTION="${REOPOLD_ENTROPY_TOP_FRACTION:-0.2}"
+export EVAL_STEPS="${EVAL_STEPS:-3}"
+export EVAL_TEST_SAMPLES="${EVAL_TEST_SAMPLES:-5}"
+export EVAL_MAX_NEW_TOKENS="${EVAL_MAX_NEW_TOKENS:-512}"
+export SAVE_STEPS="${SAVE_STEPS:-3}"
+export SAVE_TOTAL_LIMIT="${SAVE_TOTAL_LIMIT:-2}"
+export MAX_COMPLETION_LENGTH="${MAX_COMPLETION_LENGTH:-128}"
+export MAX_LENGTH="${MAX_LENGTH:-1024}"
+export GRADIENT_ACCUMULATION_STEPS="${GRADIENT_ACCUMULATION_STEPS:-4}"
+export PER_DEVICE_TRAIN_BATCH_SIZE="${PER_DEVICE_TRAIN_BATCH_SIZE:-1}"
+export VLLM_GPU_MEMORY_UTILIZATION="${VLLM_GPU_MEMORY_UTILIZATION:-0.25}"
+export REPORT_TO="${REPORT_TO:-none}"
+export SWANLAB_MODE="${SWANLAB_MODE:-disabled}"
+export TERMINAL_STOP_TARGET="${TERMINAL_STOP_TARGET:-im_end}"
+
+source "${PROJECT_ROOT}/scripts/common.sh"
+run_reopold_no_rho smoke_reopold
