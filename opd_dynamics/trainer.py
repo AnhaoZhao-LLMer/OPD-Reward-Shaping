@@ -21,6 +21,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         self.log_reward_clip_min = float(getattr(self.args, "log_reward_clip_min", -5.0))
         self.log_reward_clip_max = float(getattr(self.args, "log_reward_clip_max", 5.0))
         self.log_reward_tanh_temperature = float(getattr(self.args, "log_reward_tanh_temperature", 5.0))
+        self.power_reward_alpha = float(getattr(self.args, "power_reward_alpha", 0.1))
         self.token_loss_normalization = getattr(self.args, "token_loss_normalization", "microbatch_mean")
         self.reward_normalization = getattr(self.args, "reward_normalization", "none")
         self.terminal_stop_target = getattr(self.args, "terminal_stop_target", "im_end")
@@ -59,6 +60,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         log_tanh_full: torch.Tensor,
         prob_diff_full: torch.Tensor,
         sqrt_diff_full: torch.Tensor,
+        power_diff_full: torch.Tensor,
     ) -> torch.Tensor:
         if self.reward_mode == "sampled_log_ratio":
             return log_ratio_full
@@ -70,6 +72,8 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
             return prob_diff_full
         if self.reward_mode == "sampled_sqrt_diff":
             return sqrt_diff_full
+        if self.reward_mode == "sampled_power_diff":
+            return power_diff_full
         raise ValueError(f"Unsupported reward_mode: {self.reward_mode}")
 
     def _build_reward_components(
@@ -114,12 +118,16 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         log_tanh_full = torch.tanh(log_ratio_full / self.log_reward_tanh_temperature)
         prob_diff_full = teacher_logp_full.exp() - student_logp_full.exp()
         sqrt_diff_full = teacher_logp_full.exp().sqrt() - student_logp_full.exp().sqrt()
+        power_diff_full = torch.exp(self.power_reward_alpha * teacher_logp_full) - torch.exp(
+            self.power_reward_alpha * student_logp_full
+        )
         reward_full = self._select_reward_full(
             log_ratio_full,
             log_clip_full,
             log_tanh_full,
             prob_diff_full,
             sqrt_diff_full,
+            power_diff_full,
         )
         token_entropy_full = -(student_log_probs.exp() * student_log_probs).sum(dim=-1)
 
@@ -137,6 +145,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
             "log_tanh_full": log_tanh_full,
             "prob_diff_full": prob_diff_full,
             "sqrt_diff_full": sqrt_diff_full,
+            "power_diff_full": power_diff_full,
             "reward_full": reward_full,
             "token_entropy_full": token_entropy_full,
         }
@@ -191,6 +200,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         flat_log_tanh = []
         flat_prob_diff = []
         flat_sqrt_diff = []
+        flat_power_diff = []
         flat_entropy = []
         flat_student_prob = []
         terminal_totals = {
@@ -258,6 +268,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
                     flat_log_tanh.append(components["log_tanh_full"][mask].detach())
                     flat_prob_diff.append(components["prob_diff_full"][mask].detach())
                     flat_sqrt_diff.append(components["sqrt_diff_full"][mask].detach())
+                    flat_power_diff.append(components["power_diff_full"][mask].detach())
                     flat_entropy.append(components["token_entropy_full"][mask].detach())
                     flat_student_prob.append(components["student_logp_full"][mask].exp().detach())
         finally:
@@ -289,6 +300,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         all_log_tanh = torch.cat(flat_log_tanh)
         all_prob_diff = torch.cat(flat_prob_diff)
         all_sqrt_diff = torch.cat(flat_sqrt_diff)
+        all_power_diff = torch.cat(flat_power_diff)
         all_entropy = torch.cat(flat_entropy)
         all_student_prob = torch.cat(flat_student_prob)
         window_token_count = int(all_raw_reward.numel())
@@ -320,10 +332,12 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         self._summarize_tensor("train_log_tanh", all_log_tanh)
         self._summarize_tensor("train_prob_diff", all_prob_diff)
         self._summarize_tensor("train_sqrt_diff", all_sqrt_diff)
+        self._summarize_tensor("train_power_diff", all_power_diff)
         self._record_train_scalar("train_policy_entropy", all_entropy.mean())
         self._record_train_scalar("train_student_sampled_prob_mean", all_student_prob.mean())
         self._record_train_scalar("train_abs_prob_diff_gt_0.01", (all_prob_diff.abs() > 0.01).float().mean())
         self._record_train_scalar("train_abs_sqrt_diff_gt_0.01", (all_sqrt_diff.abs() > 0.01).float().mean())
+        self._record_train_scalar("train_abs_power_diff_gt_0.01", (all_power_diff.abs() > 0.01).float().mean())
         self._record_train_scalar("train_abs_log_ratio_gt_0.1", (all_log_ratio.abs() > 0.1).float().mean())
         self._record_train_scalar("train_abs_log_clip_gt_0.1", (all_log_clip.abs() > 0.1).float().mean())
         self._record_train_scalar("train_abs_log_tanh_gt_0.1", (all_log_tanh.abs() > 0.1).float().mean())
@@ -450,6 +464,7 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         log_tanh = components["log_tanh_full"][effective_mask]
         prob_diff = components["prob_diff_full"][effective_mask]
         sqrt_diff = components["sqrt_diff_full"][effective_mask]
+        power_diff = components["power_diff_full"][effective_mask]
         token_entropy = components["token_entropy_full"][effective_mask]
         student_prob = components["student_logp_full"][effective_mask].exp()
 
@@ -459,10 +474,12 @@ class OPDDynamicsTrainer(FactorizedGOLDTrainer):
         self._summarize_tensor("train_log_tanh", log_tanh)
         self._summarize_tensor("train_prob_diff", prob_diff)
         self._summarize_tensor("train_sqrt_diff", sqrt_diff)
+        self._summarize_tensor("train_power_diff", power_diff)
         self._record_train_scalar("train_policy_entropy", token_entropy.mean())
         self._record_train_scalar("train_student_sampled_prob_mean", student_prob.mean())
         self._record_train_scalar("train_abs_prob_diff_gt_0.01", (prob_diff.abs() > 0.01).float().mean())
         self._record_train_scalar("train_abs_sqrt_diff_gt_0.01", (sqrt_diff.abs() > 0.01).float().mean())
+        self._record_train_scalar("train_abs_power_diff_gt_0.01", (power_diff.abs() > 0.01).float().mean())
         self._record_train_scalar("train_abs_log_ratio_gt_0.1", (log_ratio.abs() > 0.1).float().mean())
         self._record_train_scalar("train_abs_log_clip_gt_0.1", (log_clip.abs() > 0.1).float().mean())
         self._record_train_scalar("train_abs_log_tanh_gt_0.1", (log_tanh.abs() > 0.1).float().mean())

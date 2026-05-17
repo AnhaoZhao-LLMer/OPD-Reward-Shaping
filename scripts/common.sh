@@ -48,6 +48,7 @@ KL_MIX_MODE="${KL_MIX_MODE:-jsd}"
 LOG_REWARD_CLIP_MIN="${LOG_REWARD_CLIP_MIN:--5.0}"
 LOG_REWARD_CLIP_MAX="${LOG_REWARD_CLIP_MAX:-5.0}"
 LOG_REWARD_TANH_TEMPERATURE="${LOG_REWARD_TANH_TEMPERATURE:-5.0}"
+POWER_REWARD_ALPHA="${POWER_REWARD_ALPHA:-0.1}"
 TOKEN_LOSS_NORMALIZATION="${TOKEN_LOSS_NORMALIZATION:-microbatch_mean}"
 REWARD_NORMALIZATION="${REWARD_NORMALIZATION:-none}"
 TERMINAL_STOP_TARGET="${TERMINAL_STOP_TARGET:-im_end}"
@@ -121,6 +122,9 @@ run_opd_dynamics() {
     sampled_log_tanh)
       append_reward_param_tag "tanhT$(reward_value_tag "${LOG_REWARD_TANH_TEMPERATURE}")"
       ;;
+    sampled_power_diff)
+      append_reward_param_tag "alpha$(reward_value_tag "${POWER_REWARD_ALPHA}")"
+      ;;
   esac
 
   if [[ "${TOKEN_LOSS_NORMALIZATION}" != "microbatch_mean" || "${REWARD_NORMALIZATION}" != "none" ]]; then
@@ -160,6 +164,7 @@ run_opd_dynamics() {
     --log_reward_clip_min "${LOG_REWARD_CLIP_MIN}" \
     --log_reward_clip_max "${LOG_REWARD_CLIP_MAX}" \
     --log_reward_tanh_temperature "${LOG_REWARD_TANH_TEMPERATURE}" \
+    --power_reward_alpha "${POWER_REWARD_ALPHA}" \
     --token_loss_normalization "${TOKEN_LOSS_NORMALIZATION}" \
     --reward_normalization "${REWARD_NORMALIZATION}" \
     --terminal_stop_target "${TERMINAL_STOP_TARGET}" \

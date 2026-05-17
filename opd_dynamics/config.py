@@ -11,7 +11,12 @@ from .terminal_stop import VALID_TERMINAL_STOP_TARGETS
 class OPDDynamicsConfig(FactorizedGOLDConfig):
     reward_mode: str = field(
         default="sampled_log_ratio",
-        metadata={"help": "Sampled-token reward: `sampled_log_ratio`, `sampled_log_clip`, `sampled_log_tanh`, `sampled_prob_diff`, or `sampled_sqrt_diff`."},
+        metadata={
+            "help": (
+                "Sampled-token reward: `sampled_log_ratio`, `sampled_log_clip`, `sampled_log_tanh`, "
+                "`sampled_prob_diff`, `sampled_sqrt_diff`, or `sampled_power_diff`."
+            )
+        },
     )
     log_reward_clip_min: float = field(
         default=-5.0,
@@ -24,6 +29,10 @@ class OPDDynamicsConfig(FactorizedGOLDConfig):
     log_reward_tanh_temperature: float = field(
         default=5.0,
         metadata={"help": "Temperature divisor for sampled_log_tanh reward."},
+    )
+    power_reward_alpha: float = field(
+        default=0.1,
+        metadata={"help": "Alpha for sampled_power_diff reward: p_T(o_t)^alpha - p_S(o_t)^alpha."},
     )
     token_loss_normalization: str = field(
         default="microbatch_mean",
@@ -52,13 +61,22 @@ class OPDDynamicsConfig(FactorizedGOLDConfig):
 
     def __post_init__(self):
         super().__post_init__()
-        valid = {"sampled_log_ratio", "sampled_log_clip", "sampled_log_tanh", "sampled_prob_diff", "sampled_sqrt_diff"}
+        valid = {
+            "sampled_log_ratio",
+            "sampled_log_clip",
+            "sampled_log_tanh",
+            "sampled_prob_diff",
+            "sampled_sqrt_diff",
+            "sampled_power_diff",
+        }
         if self.reward_mode not in valid:
             raise ValueError(f"reward_mode must be one of {sorted(valid)}, got {self.reward_mode!r}.")
         if self.log_reward_clip_min >= self.log_reward_clip_max:
             raise ValueError("log_reward_clip_min must be smaller than log_reward_clip_max.")
         if self.log_reward_tanh_temperature <= 0:
             raise ValueError("log_reward_tanh_temperature must be > 0.")
+        if self.power_reward_alpha <= 0:
+            raise ValueError("power_reward_alpha must be > 0.")
         valid_token_loss_normalization = {"microbatch_mean", "window_token_mean"}
         if self.token_loss_normalization not in valid_token_loss_normalization:
             raise ValueError(
