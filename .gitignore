@@ -8,3 +8,13 @@ tmp*/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+
+# --- 大文件/外部内容/独立子仓, 不进本仓 ---
+# 4.2GB HF 数据缓存 (GitHub 拒收 >100MB)
+rebuttal/datasets/
+# 第三方评测库 + venv, 含嵌套 .git
+rebuttal/tools/
+# 运行日志
+rebuttal/logs/
+# 独立仓 (AnhaoZhao-LLMer/distill_eval_math), 单独维护
+distill_eval_math/

@@ -15,6 +15,7 @@ from trl import (
 )
 
 from .config import OPDDynamicsConfig
+from .teacher_quantization import get_teacher_quantization_config
 from .trainer import OPDDynamicsTrainer
 
 
@@ -45,14 +46,15 @@ def main():
     training_args.model_init_kwargs = model_kwargs
 
     teacher_torch_dtype = training_args.teacher_dtype or model_args.dtype
+    teacher_quantization_config = get_teacher_quantization_config(training_args)
     teacher_model_kwargs = dict(
         revision=training_args.teacher_model_revision,
         trust_remote_code=model_args.trust_remote_code,
         attn_implementation=model_args.attn_implementation,
         torch_dtype=teacher_torch_dtype,
         use_cache=True,
-        device_map=get_kbit_device_map() if quantization_config is not None else None,
-        quantization_config=quantization_config,
+        device_map=get_kbit_device_map() if teacher_quantization_config is not None else None,
+        quantization_config=teacher_quantization_config,
     )
     if training_args.teacher_model_init_kwargs is not None:
         teacher_model_kwargs.update(training_args.teacher_model_init_kwargs)
@@ -97,4 +99,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

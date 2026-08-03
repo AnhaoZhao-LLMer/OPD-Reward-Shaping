@@ -23,7 +23,7 @@ import types
 from collections.abc import Mapping, Sequence, Sized
 from contextlib import contextmanager
 from dataclasses import dataclass
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 from itertools import accumulate
 from typing import TypeVar
 
@@ -68,6 +68,17 @@ if is_peft_available():
 
 
 logger = logging.get_logger(__name__)
+
+
+def _package_version(package_name: str) -> str:
+    try:
+        return version(package_name)
+    except PackageNotFoundError:
+        if package_name == "trl":
+            from trl import __version__
+
+            return __version__
+        return "unknown"
 
 
 def _is_port_free(port: int, host: str = "127.0.0.1") -> bool:
@@ -308,11 +319,11 @@ def generate_model_card(
         trainer_citation=trainer_citation,
         paper_title=paper_title,
         paper_id=paper_id,
-        trl_version=version("trl"),
-        transformers_version=version("transformers"),
-        pytorch_version=version("torch"),
-        datasets_version=version("datasets"),
-        tokenizers_version=version("tokenizers"),
+        trl_version=_package_version("trl"),
+        transformers_version=_package_version("transformers"),
+        pytorch_version=_package_version("torch"),
+        datasets_version=_package_version("datasets"),
+        tokenizers_version=_package_version("tokenizers"),
     )
     return card
 

@@ -58,6 +58,30 @@ class OPDDynamicsConfig(FactorizedGOLDConfig):
         default=16,
         metadata={"help": "Token-index smoothing window for reward position plots."},
     )
+    teacher_load_in_4bit: bool = field(
+        default=False,
+        metadata={"help": "Load the teacher model with bitsandbytes 4-bit weights for scoring-only forward passes."},
+    )
+    teacher_load_in_8bit: bool = field(
+        default=False,
+        metadata={"help": "Load the teacher model with bitsandbytes 8-bit weights for scoring-only forward passes."},
+    )
+    teacher_bnb_4bit_quant_type: str = field(
+        default="nf4",
+        metadata={"help": "bitsandbytes 4-bit quantization type for the teacher model, e.g. `nf4` or `fp4`."},
+    )
+    teacher_bnb_4bit_compute_dtype: str = field(
+        default="bfloat16",
+        metadata={"help": "Compute dtype for teacher bitsandbytes 4-bit layers."},
+    )
+    teacher_use_bnb_nested_quant: bool = field(
+        default=False,
+        metadata={"help": "Whether to use bitsandbytes nested/double quantization for the teacher model."},
+    )
+    teacher_bnb_8bit_threshold: float = field(
+        default=6.0,
+        metadata={"help": "bitsandbytes llm_int8_threshold for teacher 8-bit loading."},
+    )
 
     def __post_init__(self):
         super().__post_init__()
@@ -100,6 +124,8 @@ class OPDDynamicsConfig(FactorizedGOLDConfig):
             raise ValueError("reward_position_max_index must be >= 0.")
         if self.reward_position_smooth_window < 1:
             raise ValueError("reward_position_smooth_window must be >= 1.")
+        if self.teacher_load_in_4bit and self.teacher_load_in_8bit:
+            raise ValueError("Only one of teacher_load_in_4bit and teacher_load_in_8bit can be enabled.")
 
 
 @dataclass
@@ -132,6 +158,30 @@ class REOPOLDNoRhoConfig(FactorizedGOLDConfig):
         default=16,
         metadata={"help": "Token-index smoothing window for reward position plots."},
     )
+    teacher_load_in_4bit: bool = field(
+        default=False,
+        metadata={"help": "Load the teacher model with bitsandbytes 4-bit weights for scoring-only forward passes."},
+    )
+    teacher_load_in_8bit: bool = field(
+        default=False,
+        metadata={"help": "Load the teacher model with bitsandbytes 8-bit weights for scoring-only forward passes."},
+    )
+    teacher_bnb_4bit_quant_type: str = field(
+        default="nf4",
+        metadata={"help": "bitsandbytes 4-bit quantization type for the teacher model, e.g. `nf4` or `fp4`."},
+    )
+    teacher_bnb_4bit_compute_dtype: str = field(
+        default="bfloat16",
+        metadata={"help": "Compute dtype for teacher bitsandbytes 4-bit layers."},
+    )
+    teacher_use_bnb_nested_quant: bool = field(
+        default=False,
+        metadata={"help": "Whether to use bitsandbytes nested/double quantization for the teacher model."},
+    )
+    teacher_bnb_8bit_threshold: float = field(
+        default=6.0,
+        metadata={"help": "bitsandbytes llm_int8_threshold for teacher 8-bit loading."},
+    )
 
     def __post_init__(self):
         super().__post_init__()
@@ -152,3 +202,5 @@ class REOPOLDNoRhoConfig(FactorizedGOLDConfig):
             raise ValueError("reward_position_max_index must be >= 0.")
         if self.reward_position_smooth_window < 1:
             raise ValueError("reward_position_smooth_window must be >= 1.")
+        if self.teacher_load_in_4bit and self.teacher_load_in_8bit:
+            raise ValueError("Only one of teacher_load_in_4bit and teacher_load_in_8bit can be enabled.")

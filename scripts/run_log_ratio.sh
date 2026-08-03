@@ -5,11 +5,10 @@ export SWANLAB_MODE="${SWANLAB_MODE:-cloud}"
 export SWANLAB_API_KEY="${SWANLAB_API_KEY:-yjDwkiQCvmAWAwT877Tdp}"
 export SWANLAB_PROJ_NAME="${SWANLAB_PROJ_NAME:-reward_diff_opd}"
 export REPORT_TO="${REPORT_TO:-swanlab}"
-export TEACHER_MODEL="${TEACHER_MODEL:-/code/models/Qwen3-4B}"
+export TEACHER_MODEL="${TEACHER_MODEL:-/workspace/anhao/OPD-Reward-Shaping/models/Qwen3-4B}"
 export TERMINAL_STOP_TARGET="${TERMINAL_STOP_TARGET:-mask}"
 export TOKEN_LOSS_NORMALIZATION="${TOKEN_LOSS_NORMALIZATION:-window_token_mean}"
 export REWARD_NORMALIZATION="${REWARD_NORMALIZATION:-zscore}"
 
-source /code/opd_stability/training_dynamics/scripts/common.sh
+source /data/anhao/OPD-Reward-Shaping/scripts/common.sh
 run_opd_dynamics sampled_log_ratio log_ratio_reward
-
